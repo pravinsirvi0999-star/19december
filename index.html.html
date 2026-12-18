@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Happy Birthday, My Love!</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400;1,600&family=Caveat:wght@500;600&display=swap" rel="stylesheet">
+    <!-- Tone.js for gentle birthday chimes -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Canvas Confetti for celebration -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        blush: {
+                            50: '#fff5f7',
+                            100: '#ffe6ec',
+                            200: '#ffcdd9',
+                            300: '#ffa3ba',
+                            400: '#f56e93',
+                            500: '#e14270',
+                        },
+                        cream: '#fdfaf6',
+                        rosegold: {
+                            light: '#e8c4be',
+                            DEFAULT: '#b76e79',
+                            dark: '#8f4f59',
+                        },
+                        charcoal: '#3d3535',
+                    },
+                    fontFamily: {
+                        serif: ['"Playfair Display"', 'Georgia', 'serif'],
+                        sans: ['"Inter"', 'sans-serif'],
+                        handwriting: ['"Caveat"', 'cursive'],
+                    },
+                    boxShadow: {
+                        'soft': '0 10px 30px -10px rgba(183, 110, 121, 0.15)',
+                        'polaroid': '0 12px 25px -5px rgba(61, 53, 53, 0.12), 0 4px 10px -2px rgba(61, 53, 53, 0.06)',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        html {
+            scroll-behavior: smooth;
+        }
+        body {
+            background-color: #fdfaf6;
+            color: #3d3535;
+            overflow-x: hidden;
+        }
+
+        /* Floating Hearts Background Animation */
+        @keyframes floatUp {
+            0% {
+                transform: translateY(100vh) scale(0.8) rotate(0deg);
+                opacity: 0;
+            }
+            10% {
+                opacity: 0.65;
+            }
+            90% {
+                opacity: 0.65;
+            }
+            100% {
+                transform: translateY(-20vh) scale(1.1) rotate(25deg);
+                opacity: 0;
+            }
+        }
+        .floating-heart {
+            position: fixed;
+            bottom: -50px;
+            pointer-events: none;
+            z-index: 0;
+            animation: floatUp linear infinite;
+            user-select: none;
+        }
+
+        /* Polaroid Card Tilt & Hover */
+        .polaroid-card {
+            transition: transform 0.35s cubic-bezier(0.25, 0.46, 0.45, 0.94), box-shadow 0.35s ease;
+        }
+        .polaroid-card:nth-child(odd) {
+            transform: rotate(-1.5deg);
+        }
+        .polaroid-card:nth-child(even) {
+            transform: rotate(1.5deg);
+        }
+        .polaroid-card:hover {
+            transform: rotate(0deg) translateY(-8px) scale(1.02);
+            z-index: 10;
+            box-shadow: 0 20px 35px -8px rgba(183, 110, 121, 0.25);
+        }
+
+        /* Envelope Interaction */
+        .envelope-wrapper {
+            perspective: 1200px;
+        }
+        .letter-content {
+            transition: all 0.7s cubic-bezier(0.34, 1.56, 0.64, 1);
+            transform-origin: bottom center;
+        }
+        .envelope-closed .letter-content {
+            opacity: 0;
+            transform: translateY(40px) scale(0.95);
+            pointer-events: none;
+            max-height: 0;
+            overflow: hidden;
+        }
+        .envelope-open .letter-content {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+            max-height: 1200px;
+        }
+
+        /* Flip Card 3D Styles */
+        .flip-card {
+            perspective: 1000px;
+            height: 220px;
+        }
+        .flip-card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            transition: transform 0.7s cubic-bezier(0.4, 0.2, 0.2, 1);
+            transform-style: preserve-3d;
+        }
+        .flip-card.flipped .flip-card-inner {
+            transform: rotateY(180deg);
+        }
+        .flip-card-front, .flip-card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+            border-radius: 1.25rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+        }
+        .flip-card-back {
+            transform: rotateY(180deg);
+        }
+
+        /* Subtle Pulse for CTA */
+        @keyframes softPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.03); }
+        }
+        .animate-soft-pulse {
+            animation: softPulse 2.8s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="font-sans antialiased selection:bg-blush-200 selection:text-charcoal relative">
+
+    <!-- Floating Hearts Container (populated via JS) -->
+    <div id="floating-hearts-container" aria-hidden="true"></div>
+
+    <!-- Password Lock Screen Overlay -->
+    <div id="lock-screen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gradient-to-br from-blush-50 via-cream to-blush-100 transition-opacity duration-500">
+        <div class="w-full max-w-md bg-white/90 backdrop-blur-md border border-blush-200 rounded-3xl p-8 sm:p-10 shadow-soft text-center">
+            <div class="w-16 h-16 mx-auto mb-5 rounded-full bg-blush-100 flex items-center justify-center text-3xl shadow-sm">
+                🔒
+            </div>
+            <h1 class="font-serif text-3xl font-bold text-charcoal mb-2">A Secret Surprise</h1>
+            <p class="text-sm text-charcoal/70 mb-6">Enter the secret passcode to unlock your birthday wishes.</p>
+            <form id="unlock-form" class="space-y-4">
+                <div>
+                    <input type="password" id="passcode-input" placeholder="Enter passcode" autocomplete="off" required class="w-full text-center tracking-widest px-4 py-3.5 rounded-2xl border border-blush-200 bg-blush-50/40 focus:outline-none focus:ring-2 focus:ring-rosegold/40 text-charcoal font-medium text-lg">
+                </div>
+                <p id="passcode-error" class="hidden text-xs text-blush-500 font-medium">Incorrect passcode. Please try again! 💔</p>
+                <button type="submit" class="w-full py-3.5 rounded-full bg-gradient-to-r from-rosegold to-blush-400 text-white font-medium shadow-soft hover:brightness-105 transition-all active:scale-95">
+                    Unlock My Surprise ❤️
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Change Password Modal -->
+    <div id="password-modal" class="fixed inset-0 z-50 bg-charcoal/50 backdrop-blur-sm flex items-center justify-center p-4 opacity-0 pointer-events-none transition-opacity duration-300">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 sm:p-8 shadow-2xl transform scale-95 transition-transform duration-300" id="password-modal-card">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="font-serif text-xl font-semibold text-charcoal">Change Passcode</h3>
+                <button id="close-password-modal-btn" class="p-2 rounded-full hover:bg-blush-50 text-charcoal/60 hover:text-charcoal transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <form id="change-password-form" class="space-y-4">
+                <div>
+                    <label for="new-password-input" class="block text-sm font-medium text-charcoal/80 mb-1.5">New Passcode</label>
+                    <input type="text" id="new-password-input" placeholder="Enter new passcode" required class="w-full px-4 py-2.5 rounded-xl border border-blush-200 focus:outline-none focus:ring-2 focus:ring-rosegold/40 text-sm">
+                </div>
+                <div class="flex gap-3 pt-2">
+                    <button type="button" id="cancel-password-btn" class="flex-1 py-2.5 rounded-full border border-blush-200 text-charcoal/70 text-sm font-medium hover:bg-blush-50 transition-colors">Cancel</button>
+                    <button type="submit" class="flex-1 py-2.5 rounded-full bg-rosegold text-white text-sm font-medium hover:bg-rosegold-dark transition-colors shadow-sm">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Navigation / Top Controls -->
+    <nav class="sticky top-0 z-40 backdrop-blur-md bg-cream/80 border-b border-blush-100/80 transition-all">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+            <a href="#hero" class="font-serif italic text-xl text-rosegold-dark font-semibold flex items-center gap-2">
+                <span>Our Story</span>
+                <svg class="w-4 h-4 text-blush-400 fill-current" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+            </a>
+            <div class="hidden md:flex items-center gap-7 text-sm font-medium text-charcoal/80">
+                <a href="#gallery" class="hover:text-rosegold transition-colors">Memory Lane</a>
+                <a href="#letter" class="hover:text-rosegold transition-colors">Love Letter</a>
+                <a href="#reasons" class="hover:text-rosegold transition-colors">Reasons I Love You</a>
+            </div>
+            <div class="flex items-center gap-2">
+                <button id="change-password-btn" class="flex items-center gap-1.5 px-3 py-2 rounded-full bg-white border border-blush-200 hover:bg-blush-50 text-rosegold-dark text-xs sm:text-sm font-medium transition-all shadow-sm active:scale-95" title="Change passcode">
+                    <span>🔒</span>
+                    <span class="hidden sm:inline">Change Password</span>
+                </button>
+                <button id="music-toggle-btn" class="flex items-center gap-2 px-3.5 py-2 rounded-full bg-blush-100 hover:bg-blush-200 text-rosegold-dark text-xs sm:text-sm font-medium transition-all shadow-sm active:scale-95" title="Toggle gentle birthday chimes">
+                    <span id="music-icon">🎵</span>
+                    <span id="music-label" class="hidden sm:inline">Play Music</span>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Custom Toast Notification (replaces alert) -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-charcoal text-cream px-5 py-3 rounded-full shadow-lg text-sm font-medium opacity-0 pointer-events-none transition-all duration-300 translate-y-4 flex items-center gap-2">
+        <span id="toast-icon">✨</span>
+        <span id="toast-msg">Message</span>
+    </div>
+
+    <!-- 1. HERO SECTION -->
+    <section id="hero" class="relative z-10 min-h-[88vh] flex flex-col items-center justify-center text-center px-4 sm:px-6 py-16">
+        <div class="max-w-3xl mx-auto">
+            <span class="inline-block px-4 py-1.5 rounded-full bg-blush-100 text-rosegold-dark text-xs sm:text-sm font-medium tracking-wide uppercase mb-6 shadow-sm">
+                Celebrating You Today & Always
+            </span>
+            <h1 class="font-serif text-4xl sm:text-6xl md:text-7xl font-bold text-charcoal leading-tight mb-6">
+                Happy Birthday,<br>
+                <span class="text-rosegold italic font-semibold">My Love!</span>
+            </h1>
+            <p class="text-charcoal/75 text-base sm:text-lg md:text-xl max-w-xl mx-auto leading-relaxed mb-10 font-light">
+                Here’s to another year of your infectious laugh, your warm hugs, and all the unforgettable memories we’re still going to make together.
+            </p>
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
+                <button id="confetti-btn" class="animate-soft-pulse w-full sm:w-auto px-8 py-4 rounded-full bg-gradient-to-r from-rosegold to-blush-400 text-white font-medium shadow-soft hover:shadow-lg hover:brightness-105 transition-all active:scale-95 flex items-center justify-center gap-2 text-base">
+                    <span>Celebrate With Confetti</span>
+                    <span>🎉</span>
+                </button>
+                <a href="#letter" class="w-full sm:w-auto px-8 py-4 rounded-full bg-white border border-blush-200 text-rosegold-dark font-medium hover:bg-blush-50 transition-all shadow-sm flex items-center justify-center gap-2 text-base">
+                    <span>Read My Letter</span>
+                    <span>💌</span>
+                </a>
+            </div>
+        </div>
+        <!-- Subtle Scroll Indicator -->
+        <a href="#gallery" class="absolute bottom-6 left-1/2 -translate-x-1/2 text-rosegold/60 hover:text-rosegold transition-colors animate-bounce" aria-label="Scroll to gallery">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+        </a>
+    </section>
+
+    <!-- 2. INTERACTIVE PHOTO GALLERY / MEMORY LANE -->
+    <section id="gallery" class="relative z-10 py-20 px-4 sm:px-6 max-w-6xl mx-auto">
+        <div class="text-center max-w-2xl mx-auto mb-12">
+            <h2 class="font-serif text-3xl sm:text-4xl font-bold text-charcoal mb-3">Memory Lane</h2>
+            <p class="text-charcoal/70 text-sm sm:text-base mb-6">
+                Every photo holds a piece of my heart. Browse our favorite moments or add new ones right here!
+            </p>
+            <button id="open-upload-modal-btn" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white border border-rosegold-light text-rosegold-dark hover:bg-blush-50 transition-all shadow-sm font-medium text-sm active:scale-95">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                <span>Add Your Own Photo</span>
+            </button>
+        </div>
+
+        <!-- Polaroid Grid -->
+        <div id="gallery-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 sm:gap-10 px-2 sm:px-4">
+            <!-- Polaroid cards are injected via JS -->
+        </div>
+    </section>
+
+    <!-- Upload Photo Modal -->
+    <div id="upload-modal" class="fixed inset-0 z-50 bg-charcoal/50 backdrop-blur-sm flex items-center justify-center p-4 opacity-0 pointer-events-none transition-opacity duration-300">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl transform scale-95 transition-transform duration-300" id="upload-modal-card">
+            <div class="flex items-center justify-between mb-5">
+                <h3 class="font-serif text-2xl font-semibold text-charcoal">Add a Memory</h3>
+                <button id="close-upload-modal-btn" class="p-2 rounded-full hover:bg-blush-50 text-charcoal/60 hover:text-charcoal transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <form id="photo-upload-form" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-charcoal/80 mb-1.5">Choose a Photo</label>
+                    <div class="relative border-2 border-dashed border-blush-200 rounded-2xl p-4 text-center hover:border-rosegold transition-colors bg-blush-50/40">
+                        <input type="file" id="photo-file-input" accept="image/*" required class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+                        <div id="upload-preview-placeholder" class="py-3">
+                            <span class="text-2xl block mb-1">📸</span>
+                            <span class="text-xs text-charcoal/60">Tap or drag an image here</span>
+                        </div>
+                        <img id="upload-preview-img" src="" alt="Preview" class="hidden max-h-40 mx-auto rounded-xl object-cover">
+                    </div>
+                </div>
+                <div>
+                    <label for="photo-caption-input" class="block text-sm font-medium text-charcoal/80 mb-1.5">Caption</label>
+                    <input type="text" id="photo-caption-input" placeholder="e.g., Sunset walk at the beach" required maxlength="60" class="w-full px-4 py-2.5 rounded-xl border border-blush-200 focus:outline-none focus:ring-2 focus:ring-rosegold/40 text-sm">
+                </div>
+                <div>
+                    <label for="photo-date-input" class="block text-sm font-medium text-charcoal/80 mb-1.5">Date</label>
+                    <input type="text" id="photo-date-input" placeholder="e.g., December 18, 2026" class="w-full px-4 py-2.5 rounded-xl border border-blush-200 focus:outline-none focus:ring-2 focus:ring-rosegold/40 text-sm">
+                </div>
+                <div class="pt-2 flex gap-3">
+                    <button type="button" id="cancel-upload-btn" class="flex-1 py-2.5 rounded-full border border-blush-200 text-charcoal/70 text-sm font-medium hover:bg-blush-50 transition-colors">Cancel</button>
+                    <button type="submit" class="flex-1 py-2.5 rounded-full bg-rosegold text-white text-sm font-medium hover:bg-rosegold-dark transition-colors shadow-sm">Add to Gallery</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 3. LOVE LETTER / SPECIAL MESSAGE SECTION -->
+    <section id="letter" class="relative z-10 py-20 px-4 sm:px-6 bg-blush-50/70 border-y border-blush-100">
+        <div class="max-w-3xl mx-auto text-center">
+            <h2 class="font-serif text-3xl sm:text-4xl font-bold text-charcoal mb-3">A Letter For You</h2>
+            <p class="text-charcoal/70 text-sm sm:text-base mb-8">
+                Tap the envelope below to reveal your birthday note—or edit it to write your own personal message.
+            </p>
+
+            <div class="envelope-wrapper envelope-closed" id="envelope-container">
+                <!-- Closed Envelope Card Trigger -->
+                <button id="toggle-envelope-btn" class="mx-auto w-full max-w-md bg-gradient-to-br from-blush-100 to-white border border-blush-200 rounded-3xl p-8 sm:p-10 shadow-soft hover:shadow-lg transition-all cursor-pointer flex flex-col items-center justify-center gap-3 group">
+                    <div class="w-16 h-16 rounded-full bg-rosegold/10 flex items-center justify-center text-3xl group-hover:scale-110 transition-transform">
+                        💌
+                    </div>
+                    <span id="envelope-btn-text" class="font-serif text-xl text-rosegold-dark font-semibold">Open My Letter</span>
+                    <span class="text-xs text-charcoal/50 tracking-wide uppercase">Tap to open / close</span>
+                </button>
+
+                <!-- Revealed Letter Content -->
+                <div class="letter-content mt-6">
+                    <div class="bg-white rounded-3xl p-6 sm:p-10 md:p-12 shadow-soft border border-blush-100 text-left relative">
+                        <div class="flex items-center justify-between border-b border-blush-100 pb-4 mb-6">
+                            <span class="font-handwriting text-2xl sm:text-3xl text-rosegold-dark" id="letter-greeting">My Dearest Love,</span>
+                            <button id="edit-letter-btn" class="text-xs sm:text-sm px-3.5 py-1.5 rounded-full bg-blush-50 hover:bg-blush-100 text-rosegold-dark font-medium transition-colors flex items-center gap-1.5">
+                                <span>✏️</span>
+                                <span id="edit-letter-btn-text">Edit Message</span>
+                            </button>
+                        </div>
+
+                        <!-- Display Mode -->
+                        <div id="letter-display-mode">
+                            <p id="letter-body-display" class="text-charcoal/85 text-base sm:text-lg leading-relaxed whitespace-pre-line font-light mb-8">Happy Birthday! I still remember the moment you walked into my life and made everything brighter, softer, and infinitely more joyful.
+
+Thank you for being my safe harbor, my biggest cheerleader, and my favorite adventure. Whether we are laughing over late-night snacks or dreaming about the future, every second with you is a gift I never take for granted.
+
+May this new year bring you all the happiness, peace, and love that you so effortlessly give to everyone around you. I love you more than words could ever capture.</p>
+                            <div class="text-right">
+                                <p class="font-handwriting text-2xl sm:text-3xl text-rosegold-dark" id="letter-closing-display">Forever yours,</p>
+                                <p class="font-serif italic text-charcoal/70 text-base mt-1" id="letter-signature-display">Always & Forever ❤️</p>
+                            </div>
+                        </div>
+
+                        <!-- Edit Mode -->
+                        <div id="letter-edit-mode" class="hidden space-y-4">
+                            <div>
+                                <label class="block text-xs font-medium text-charcoal/60 mb-1">Greeting</label>
+                                <input type="text" id="letter-greeting-input" class="w-full px-4 py-2 rounded-xl border border-blush-200 focus:outline-none focus:ring-2 focus:ring-rosegold/40 font-handwriting text-xl text-rosegold-dark">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-charcoal/60 mb-1">Your Birthday Message</label>
+                                <textarea id="letter-body-input" rows="7" class="w-full px-4 py-3 rounded-xl border border-blush-200 focus:outline-none focus:ring-2 focus:ring-rosegold/40 text-sm sm:text-base leading-relaxed text-charcoal"></textarea>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-medium text-charcoal/60 mb-1">Closing</label>
+                                    <input type="text" id="letter-closing-input" class="w-full px-4 py-2 rounded-xl border border-blush-200 focus:outline-none focus:ring-2 focus:ring-rosegold/40 font-handwriting text-xl text-rosegold-dark">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-charcoal/60 mb-1">Signature</label>
+                                    <input type="text" id="letter-signature-input" class="w-full px-4 py-2 rounded-xl border border-blush-200 focus:outline-none focus:ring-2 focus:ring-rosegold/40 text-sm text-charcoal">
+                                </div>
+                            </div>
+                            <div class="flex justify-end gap-3 pt-2">
+                                <button id="cancel-edit-letter-btn" class="px-5 py-2 rounded-full border border-blush-200 text-sm font-medium text-charcoal/70 hover:bg-blush-50 transition-colors">Cancel</button>
+                                <button id="save-letter-btn" class="px-6 py-2 rounded-full bg-rosegold text-white text-sm font-medium hover:bg-rosegold-dark transition-colors shadow-sm">Save Message</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 4. REASONS I LOVE YOU (FLIP CARDS) -->
+    <section id="reasons" class="relative z-10 py-20 px-4 sm:px-6 max-w-6xl mx-auto">
+        <div class="text-center max-w-2xl mx-auto mb-12">
+            <h2 class="font-serif text-3xl sm:text-4xl font-bold text-charcoal mb-3">Reasons I Love You</h2>
+            <p class="text-charcoal/70 text-sm sm:text-base">
+                Tap any card to flip it and discover just a few of the million reasons why you mean the world to me.
+            </p>
+        </div>
+
+        <div id="reasons-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
+            <!-- Flip cards injected via JS -->
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="relative z-10 py-10 px-4 text-center border-t border-blush-100 bg-cream">
+        <p class="font-serif italic text-rosegold-dark text-lg mb-1">Happy Birthday, My Love</p>
+        <p class="text-xs text-charcoal/50">Made with all my heart just for you ❤️</p>
+    </footer>
+
+    <script>
+        /* =========================================================
+           0. Password Lock Screen Logic
+        ========================================================= */
+        const DEFAULT_PASSWORD = '19123009';
+        const STORAGE_KEY_PASS = 'bday_site_passcode';
+
+        function getActivePassword() {
+            return localStorage.getItem(STORAGE_KEY_PASS) || DEFAULT_PASSWORD;
+        }
+
+        function initLockScreen() {
+            const lockScreen = document.getElementById('lock-screen');
+            const unlockForm = document.getElementById('unlock-form');
+            const passcodeInput = document.getElementById('passcode-input');
+            const passcodeError = document.getElementById('passcode-error');
+
+            unlockForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                if (passcodeInput.value.trim() === getActivePassword()) {
+                    passcodeError.classList.add('hidden');
+                    lockScreen.classList.add('opacity-0', 'pointer-events-none');
+                    fireConfetti();
+                    showToast('Welcome, My Love! 💖', '🎉');
+                } else {
+                    passcodeError.classList.remove('hidden');
+                    passcodeInput.value = '';
+                    passcodeInput.focus();
+                }
+            });
+
+            // Change Password Modal
+            const pwdModal = document.getElementById('password-modal');
+            const pwdModalCard = document.getElementById('password-modal-card');
+            const openPwdBtn = document.getElementById('change-password-btn');
+            const closePwdBtn = document.getElementById('close-password-modal-btn');
+            const cancelPwdBtn = document.getElementById('cancel-password-btn');
+            const changePwdForm = document.getElementById('change-password-form');
+            const newPwdInput = document.getElementById('new-password-input');
+
+            function openPwdModal() {
+                newPwdInput.value = getActivePassword();
+                pwdModal.classList.remove('opacity-0', 'pointer-events-none');
+                pwdModalCard.classList.remove('scale-95');
+                pwdModalCard.classList.add('scale-100');
+            }
+
+            function closePwdModal() {
+                pwdModal.classList.add('opacity-0', 'pointer-events-none');
+                pwdModalCard.classList.add('scale-95');
+                pwdModalCard.classList.remove('scale-100');
+            }
+
+            openPwdBtn.addEventListener('click', openPwdModal);
+            closePwdBtn.addEventListener('click', closePwdModal);
+            cancelPwdBtn.addEventListener('click', closePwdModal);
+            pwdModal.addEventListener('click', (e) => {
+                if (e.target === pwdModal) closePwdModal();
+            });
+
+            changePwdForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const updated = newPwdInput.value.trim();
+                if (!updated) return;
+                localStorage.setItem(STORAGE_KEY_PASS, updated);
+                closePwdModal();
+                showToast('Passcode updated successfully!', '🔒');
+            });
+        }
+
+        /* =========================================================
+           1. Utility: Toast Notification (No alert/confirm!)
+        ========================================================= */
+        function showToast(msg, icon = '✨') {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = msg;
+            document.getElementById('toast-icon').textContent = icon;
+            toast.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-4');
+            toast.classList.add('opacity-100', 'translate-y-0');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => {
+                toast.classList.add('opacity-0', 'pointer-events-none', 'translate-y-4');
+                toast.classList.remove('opacity-100', 'translate-y-0');
+            }, 3000);
+        }
+
+        /* =========================================================
+           2. Floating Hearts Background
+        ========================================================= */
+        function initFloatingHearts() {
+            const container = document.getElementById('floating-hearts-container');
+            const emojis = ['❤️', '💗', '💖', '💕', '🎈', '🌸'];
+            const count = 16;
+
+            for (let i = 0; i < count; i++) {
+                const el = document.createElement('span');
+                el.className = 'floating-heart';
+                el.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+                const left = Math.random() * 100;
+                const duration = 12 + Math.random() * 14;
+                const delay = Math.random() * 12;
+                const size = 16 + Math.random() * 20;
+
+                el.style.left = `${left}vw`;
+                el.style.fontSize = `${size}px`;
+                el.style.animationDuration = `${duration}s`;
+                el.style.animationDelay = `-${delay}s`;
+                container.appendChild(el);
+            }
+        }
+
+        /* =========================================================
+           3. Confetti Celebration
+        ========================================================= */
+        function fireConfetti() {
+            if (typeof confetti !== 'function') return;
+            const colors = ['#b76e79', '#ffa3ba', '#ffe6ec', '#e8c4be', '#f56e93'];
+            confetti({
+                particleCount: 90,
+                spread: 80,
+                origin: { y: 0.6 },
+                colors: colors
+            });
+            setTimeout(() => {
+                confetti({
+                    particleCount: 50,
+                    angle: 60,
+                    spread: 60,
+                    origin: { x: 0, y: 0.65 },
+                    colors: colors
+                });
+                confetti({
+                    particleCount: 50,
+                    angle: 120,
+                    spread: 60,
+                    origin: { x: 1, y: 0.65 },
+                    colors: colors
+                });
+            }, 250);
+        }
+
+        document.getElementById('confetti-btn').addEventListener('click', () => {
+            fireConfetti();
+            showToast('Happy Birthday, My Love! 🎉', '💖');
+        });
+
+        /* =========================================================
+           4. Gentle Birthday Music / Chime Toggle (Tone.js)
+        ========================================================= */
+        let isPlayingMusic = false;
+        let musicLoop = null;
+        let synth = null;
+
+        document.getElementById('music-toggle-btn').addEventListener('click', async () => {
+            const label = document.getElementById('music-label');
+            const icon = document.getElementById('music-icon');
+
+            try {
+                if (!isPlayingMusic) {
+                    await Tone.start();
+                    if (!synth) {
+                        synth = new Tone.PolySynth(Tone.Synth, {
+                            oscillator: { type: 'sine' },
+                            envelope: { attack: 0.15, decay: 0.4, sustain: 0.3, release: 1.5 }
+                        }).toDestination();
+                        synth.volume.value = -10;
+                    }
+
+                    // Soft romantic "Happy Birthday" music-box melody
+                    const notes = [
+                        { note: 'C4', dur: '8n', time: 0 },
+                        { note: 'C4', dur: '8n', time: 0.4 },
+                        { note: 'D4', dur: '4n', time: 0.8 },
+                        { note: 'C4', dur: '4n', time: 1.4 },
+                        { note: 'F4', dur: '4n', time: 2.0 },
+                        { note: 'E4', dur: '2n', time: 2.6 },
+                        { note: 'C4', dur: '8n', time: 3.8 },
+                        { note: 'C4', dur: '8n', time: 4.2 },
+                        { note: 'D4', dur: '4n', time: 4.6 },
+                        { note: 'C4', dur: '4n', time: 5.2 },
+                        { note: 'G4', dur: '4n', time: 5.8 },
+                        { note: 'F4', dur: '2n', time: 6.4 },
+                    ];
+
+                    const playMelody = () => {
+                        const now = Tone.now();
+                        notes.forEach(n => synth.triggerAttackRelease(n.note, n.dur, now + n.time));
+                    };
+
+                    playMelody();
+                    musicLoop = setInterval(playMelody, 8500);
+                    isPlayingMusic = true;
+                    label.textContent = 'Pause Music';
+                    icon.textContent = '🎶';
+                    showToast('Gentle birthday chimes playing', '🎵');
+                } else {
+                    clearInterval(musicLoop);
+                    isPlayingMusic = false;
+                    label.textContent = 'Play Music';
+                    icon.textContent = '🎵';
+                    showToast('Music paused', '🔇');
+                }
+            } catch (err) {
+                showToast('Tap again to enable audio', '🎵');
+            }
+        });
+
+        /* =========================================================
+           5. Photo Gallery / Memory Lane (with FileReader Upload)
+        ========================================================= */
+        const defaultMemories = [
+            {
+                img: 'https://placehold.co/600x600/ffe6ec/b76e79?text=First+Date+Memory',
+                caption: 'The day everything started',
+                date: 'A day I’ll never forget'
+            },
+            {
+                img: 'https://placehold.co/600x600/f7e6e1/8f4f59?text=Golden+Hour+Walk',
+                caption: 'Chasing sunsets with you',
+                date: 'Summer 2025'
+            },
+            {
+                img: 'https://placehold.co/600x600/fce4ec/b76e79?text=Your+Beautiful+Smile',
+                caption: 'My absolute favorite view',
+                date: 'Every single day'
+            }
+        ];
+
+        let memories = [...defaultMemories];
+
+        function renderGallery() {
+            const grid = document.getElementById('gallery-grid');
+            grid.innerHTML = memories.map((m, idx) => `
+                <article class="polaroid-card bg-white p-3.5 pb-6 rounded-md shadow-polaroid relative group">
+                    <div class="aspect-square overflow-hidden rounded-sm bg-blush-50 mb-4">
+                        <img src="${m.img}" alt="${m.caption}" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" onerror="this.src='https://placehold.co/600x600/ffe6ec/b76e79?text=Sweet+Memory'">
+                    </div>
+                    <p class="font-handwriting text-2xl text-charcoal text-center leading-snug">${m.caption}</p>
+                    <p class="text-xs text-rosegold text-center mt-1 tracking-wide">${m.date || ''}</p>
+                </article>
+            `).join('');
+        }
+
+        // Modal controls
+        const uploadModal = document.getElementById('upload-modal');
+        const uploadModalCard = document.getElementById('upload-modal-card');
+        const fileInput = document.getElementById('photo-file-input');
+        const previewImg = document.getElementById('upload-preview-img');
+        const previewPlaceholder = document.getElementById('upload-preview-placeholder');
+        let uploadedDataUrl = '';
+
+        function openUploadModal() {
+            uploadModal.classList.remove('opacity-0', 'pointer-events-none');
+            uploadModalCard.classList.remove('scale-95');
+            uploadModalCard.classList.add('scale-100');
+        }
+        function closeUploadModal() {
+            uploadModal.classList.add('opacity-0', 'pointer-events-none');
+            uploadModalCard.classList.add('scale-95');
+            uploadModalCard.classList.remove('scale-100');
+            document.getElementById('photo-upload-form').reset();
+            previewImg.classList.add('hidden');
+            previewPlaceholder.classList.remove('hidden');
+            uploadedDataUrl = '';
+        }
+
+        document.getElementById('open-upload-modal-btn').addEventListener('click', openUploadModal);
+        document.getElementById('close-upload-modal-btn').addEventListener('click', closeUploadModal);
+        document.getElementById('cancel-upload-btn').addEventListener('click', closeUploadModal);
+        uploadModal.addEventListener('click', (e) => {
+            if (e.target === uploadModal) closeUploadModal();
+        });
+
+        // Read image via FileReader
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                uploadedDataUrl = ev.target.result;
+                previewImg.src = uploadedDataUrl;
+                previewImg.classList.remove('hidden');
+                previewPlaceholder.classList.add('hidden');
+            };
+            reader.readAsDataURL(file);
+        });
+
+        document.getElementById('photo-upload-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            if (!uploadedDataUrl) {
+                showToast('Please select a photo first', '📸');
+                return;
+            }
+            const caption = document.getElementById('photo-caption-input').value.trim();
+            const date = document.getElementById('photo-date-input').value.trim() || 'Special Moment';
+            memories.unshift({ img: uploadedDataUrl, caption, date });
+            renderGallery();
+            closeUploadModal();
+            showToast('Memory added to the gallery!', '💖');
+        });
+
+        /* =========================================================
+           6. Interactive Love Letter Envelope & Live Editing
+        ========================================================= */
+        const envelopeContainer = document.getElementById('envelope-container');
+        const envelopeBtnText = document.getElementById('envelope-btn-text');
+        let isEnvelopeOpen = false;
+
+        document.getElementById('toggle-envelope-btn').addEventListener('click', () => {
+            isEnvelopeOpen = !isEnvelopeOpen;
+            if (isEnvelopeOpen) {
+                envelopeContainer.classList.remove('envelope-closed');
+                envelopeContainer.classList.add('envelope-open');
+                envelopeBtnText.textContent = 'Close Letter';
+            } else {
+                envelopeContainer.classList.add('envelope-closed');
+                envelopeContainer.classList.remove('envelope-open');
+                envelopeBtnText.textContent = 'Open My Letter';
+            }
+        });
+
+        // Edit Mode Toggle
+        const displayMode = document.getElementById('letter-display-mode');
+        const editMode = document.getElementById('letter-edit-mode');
+        const editBtnText = document.getElementById('edit-letter-btn-text');
+
+        const greetingDisplay = document.getElementById('letter-greeting');
+        const bodyDisplay = document.getElementById('letter-body-display');
+        const closingDisplay = document.getElementById('letter-closing-display');
+        const signatureDisplay = document.getElementById('letter-signature-display');
+
+        const greetingInput = document.getElementById('letter-greeting-input');
+        const bodyInput = document.getElementById('letter-body-input');
+        const closingInput = document.getElementById('letter-closing-input');
+        const signatureInput = document.getElementById('letter-signature-input');
+
+        document.getElementById('edit-letter-btn').addEventListener('click', () => {
+            const isEditing = !editMode.classList.contains('hidden');
+            if (!isEditing) {
+                greetingInput.value = greetingDisplay.textContent;
+                bodyInput.value = bodyDisplay.textContent;
+                closingInput.value = closingDisplay.textContent;
+                signatureInput.value = signatureDisplay.textContent;
+                displayMode.classList.add('hidden');
+                editMode.classList.remove('hidden');
+                editBtnText.textContent = 'Editing...';
+            }
+        });
+
+        document.getElementById('cancel-edit-letter-btn').addEventListener('click', () => {
+            editMode.classList.add('hidden');
+            displayMode.classList.remove('hidden');
+            editBtnText.textContent = 'Edit Message';
+        });
+
+        document.getElementById('save-letter-btn').addEventListener('click', () => {
+            greetingDisplay.textContent = greetingInput.value.trim() || 'My Dearest Love,';
+            bodyDisplay.textContent = bodyInput.value.trim();
+            closingDisplay.textContent = closingInput.value.trim() || 'Forever yours,';
+            signatureDisplay.textContent = signatureInput.value.trim() || 'Always & Forever ❤️';
+            editMode.classList.add('hidden');
+            displayMode.classList.remove('hidden');
+            editBtnText.textContent = 'Edit Message';
+            showToast('Your custom letter has been saved!', '💌');
+        });
+
+        /* =========================================================
+           7. "Reasons I Love You" Flip Cards
+        ========================================================= */
+        const reasons = [
+            { num: '01', emoji: '✨', text: 'Your laugh is genuinely my favorite sound in the entire world.' },
+            { num: '02', emoji: '🤍', text: 'The way you make even ordinary errands feel like a mini adventure.' },
+            { num: '03', emoji: '🌙', text: 'How safe, seen, and completely myself I feel whenever I’m with you.' },
+            { num: '04', emoji: '🌸', text: 'Your kindness and the effortless warmth you bring into every room.' },
+            { num: '05', emoji: '☕', text: 'The little thoughtful things you do without ever expecting anything back.' },
+            { num: '06', emoji: '💫', text: 'Because with you, home isn’t a place—it’s right by your side.' }
+        ];
+
+        function renderReasons() {
+            const grid = document.getElementById('reasons-grid');
+            grid.innerHTML = reasons.map(r => `
+                <div class="flip-card cursor-pointer" onclick="this.classList.toggle('flipped')">
+                    <div class="flip-card-inner">
+                        <!-- Front -->
+                        <div class="flip-card-front bg-white border border-blush-200 shadow-soft">
+                            <span class="text-xs font-medium tracking-widest text-rosegold uppercase mb-2">Reason #${r.num}</span>
+                            <span class="text-3xl mb-3">${r.emoji}</span>
+                            <span class="font-serif italic text-charcoal/60 text-sm">Tap to reveal</span>
+                        </div>
+                        <!-- Back -->
+                        <div class="flip-card-back bg-gradient-to-br from-rosegold to-blush-400 text-white shadow-soft">
+                            <p class="font-serif text-lg sm:text-xl leading-relaxed">${r.text}</p>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        /* =========================================================
+           Initialize Page
+        ========================================================= */
+        window.addEventListener('DOMContentLoaded', () => {
+            initLockScreen();
+            initFloatingHearts();
+            renderGallery();
+            renderReasons();
+        });
+    </script>
+</body>
+</html>
